@@ -1,0 +1,1301 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Espaço Tempo</title>
+  <style>
+    :root {
+      --bg-primary: #0a0a0a;
+      --bg-secondary: #111111;
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --accent: #8b5cf6;
+      --accent-glow: rgba(139, 92, 246, 0.2);
+      --border: rgba(255, 255, 255, 0.1);
+      --transition: cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* Modo Claro */
+    .light-theme {
+      --bg-primary: #ffffff;
+      --bg-secondary: #f8fafc;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --accent: #7c3aed;
+      --accent-glow: rgba(124, 58, 237, 0.1);
+      --border: rgba(0, 0, 0, 0.1);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      height: 100vh;
+      overflow: hidden;
+      perspective: 1200px;
+      transition: background 0.5s ease;
+    }
+
+    /* Container 3D Principal */
+    .space-container {
+      width: 100%;
+      height: 100vh;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 1.2s var(--transition);
+    }
+
+    /* Cubo 3D */
+    .cube {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      transition: transform 1.2s var(--transition);
+      will-change: transform;
+      backface-visibility: hidden;
+    }
+
+    /* Faces do Cubo */
+    .face {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      backface-visibility: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 2rem;
+      overflow: hidden;
+      background: var(--bg-primary);
+    }
+
+    /* Posicionamento das Faces */
+    .face:nth-child(1) { transform: translateZ(0); }      /* Calendário */
+    .face:nth-child(2) { transform: rotateX(90deg) translateZ(50vh); } /* Relógio */
+    .face:nth-child(3) { transform: rotateX(180deg) translateZ(0); }   /* Alarme */
+    .face:nth-child(4) { transform: rotateX(270deg) translateZ(50vh); } /* Anotações */
+
+    /* Indicador de Face Atual */
+    .face-indicator {
+      position: fixed;
+      bottom: 2rem;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 0.75rem;
+      z-index: 100;
+      opacity: 0.7;
+      transition: opacity 0.3s ease;
+    }
+
+    .face-indicator:hover {
+      opacity: 1;
+    }
+
+    .indicator-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .indicator-dot.active {
+      background: var(--accent);
+      transform: scale(1.3);
+      box-shadow: 0 0 10px var(--accent-glow);
+    }
+
+    /* Navegação por Setas */
+    .nav-arrow {
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 40px;
+      height: 40px;
+      border: 1px solid var(--border);
+      border-radius: 50%;
+      background: rgba(0, 0, 0, 0.3);
+      color: var(--text-secondary);
+      font-size: 1.2rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.3s ease;
+      z-index: 100;
+      opacity: 0.5;
+    }
+
+    .nav-arrow:hover {
+      opacity: 1;
+      border-color: var(--accent);
+      color: var(--accent);
+      transform: translateX(-50%) scale(1.1);
+    }
+
+    .nav-arrow.up {
+      top: 2rem;
+    }
+
+    .nav-arrow.down {
+      bottom: 5rem;
+    }
+
+    /* Gato Guia */
+    .cat-guide {
+      position: fixed;
+      bottom: 1.5rem;
+      right: 1.5rem;
+      z-index: 1000;
+      width: 60px;
+      height: 60px;
+      cursor: pointer;
+      transition: all 0.5s ease;
+    }
+
+    .cat-guide:hover {
+      transform: scale(1.1) rotate(5deg);
+    }
+
+    .cat-speech {
+      position: absolute;
+      bottom: 100%;
+      right: 0;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.75rem 1rem;
+      font-size: 0.8rem;
+      max-width: 200px;
+      margin-bottom: 0.5rem;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: all 0.3s ease;
+      pointer-events: none;
+    }
+
+    .cat-guide:hover .cat-speech {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Calendário (Face 1) */
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 0.5rem;
+      width: 100%;
+      max-width: 500px;
+      margin-top: 1.5rem;
+    }
+
+    .calendar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      max-width: 500px;
+      margin-bottom: 1.5rem;
+    }
+
+    .calendar-nav {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .calendar-nav:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .weekday {
+      text-align: center;
+      color: var(--text-secondary);
+      font-size: 0.85rem;
+      padding: 0.5rem;
+    }
+
+    .calendar-day {
+      text-align: center;
+      padding: 0.75rem;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text-primary);
+      border: 1px solid transparent;
+      transition: all 0.2s ease;
+      cursor: pointer;
+      min-height: 45px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .calendar-day:hover:not(.empty):not(.today) {
+      border-color: var(--border);
+      background: var(--bg-secondary);
+    }
+
+    .calendar-day.today {
+      background: var(--accent);
+      color: white;
+      border: none;
+    }
+
+    .calendar-day.other-month {
+      color: var(--text-secondary);
+      opacity: 0.5;
+    }
+
+    .calendar-day.empty {
+      visibility: hidden;
+    }
+
+    /* Relógio Mundial (Face 2) */
+    .worldclock-face .clock-display {
+      font-size: 5rem;
+      font-weight: 300;
+      letter-spacing: -0.02em;
+      margin: 1rem 0;
+      text-shadow: 0 0 20px var(--accent-glow);
+    }
+
+    .city-selector {
+      margin: 2rem 0;
+      position: relative;
+    }
+
+    .city-name {
+      font-size: 1.5rem;
+      color: var(--text-secondary);
+      cursor: pointer;
+      padding: 0.5rem 1rem;
+      border-radius: 8px;
+      transition: all 0.3s ease;
+    }
+
+    .city-name:hover {
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-primary);
+    }
+
+    .time-diff {
+      font-size: 0.9rem;
+      color: var(--accent);
+      margin-top: 0.5rem;
+    }
+
+    /* Alarme (Face 3) */
+    .alarm-time {
+      font-size: 4rem;
+      margin: 2rem 0;
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+    }
+
+    .time-input {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+      font-size: 4rem;
+      width: 100px;
+      text-align: center;
+      border-radius: 8px;
+      padding: 0.5rem;
+      outline: none;
+    }
+
+    .time-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 20px var(--accent-glow);
+    }
+
+    .alarm-controls {
+      display: flex;
+      gap: 1rem;
+      margin-top: 2rem;
+    }
+
+    .alarm-btn {
+      padding: 0.75rem 2rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: transparent;
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .alarm-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .alarm-btn:hover:not(.active) {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* Anotações (Face 4) */
+    .notes-container {
+      width: 100%;
+      max-width: 600px;
+      height: 70vh;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .notes-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      margin-bottom: 1rem;
+    }
+
+    #newNote {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+      padding: 1rem;
+      border-radius: 8px;
+      font-size: 1rem;
+      outline: none;
+      resize: none;
+      height: 120px;
+      width: 100%;
+      transition: all 0.3s ease;
+    }
+
+    #newNote:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 20px var(--accent-glow);
+    }
+
+    .notes-list {
+      flex: 1;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem;
+      background: var(--bg-secondary);
+    }
+
+    .note-item {
+      background: var(--bg-primary);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 1rem;
+      margin-bottom: 0.75rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      animation: slideIn 0.3s ease;
+    }
+
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateY(-10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .note-content {
+      flex: 1;
+      word-break: break-word;
+    }
+
+    .note-date {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      margin-top: 0.5rem;
+    }
+
+    .note-delete {
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      cursor: pointer;
+      padding: 0.25rem;
+      margin-left: 0.5rem;
+      transition: all 0.2s ease;
+    }
+
+    .note-delete:hover {
+      color: #ef4444;
+      transform: scale(1.2);
+    }
+
+    .note-actions {
+      display: flex;
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+
+    /* Overlay de Transição */
+    .transition-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--bg-primary);
+      z-index: 10000;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.5s ease;
+    }
+
+    /* Botão de Tema */
+    #themeToggle {
+      position: fixed;
+      top: 1.5rem;
+      right: 1.5rem;
+      z-index: 1000;
+      width: 40px;
+      height: 40px;
+      border: 1px solid var(--border);
+      border-radius: 50%;
+      background: rgba(0, 0, 0, 0.3);
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.3s ease;
+      font-size: 1.2rem;
+    }
+
+    #themeToggle:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      transform: rotate(30deg);
+    }
+
+    /* Responsividade */
+    @media (max-width: 768px) {
+      .clock-display {
+        font-size: 3rem !important;
+      }
+      
+      .alarm-time {
+        flex-direction: column;
+        gap: 1rem;
+      }
+      
+      .time-input {
+        font-size: 3rem;
+        width: 80px;
+      }
+      
+      .calendar-grid {
+        gap: 0.25rem;
+        max-width: 90vw;
+      }
+      
+      .calendar-day {
+        padding: 0.5rem;
+        min-height: 35px;
+      }
+      
+      .notes-container {
+        height: 60vh;
+      }
+      
+      .cat-guide {
+        width: 50px;
+        height: 50px;
+        bottom: 1rem;
+        right: 1rem;
+      }
+      
+      #themeToggle {
+        top: 1rem;
+        right: 1rem;
+      }
+    }
+
+    @media (max-height: 700px) {
+      .face {
+        padding: 1rem;
+      }
+      
+      .calendar-grid {
+        margin-top: 1rem;
+      }
+      
+      .notes-container {
+        height: 60vh;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Container 3D Principal -->
+  <div class="space-container" id="spaceContainer">
+    <div class="cube" id="cube">
+      
+      <!-- Face 1: Calendário -->
+      <div class="face calendar-face">
+        <div class="calendar-header">
+          <button class="calendar-nav" id="prevMonth">‹</button>
+          <h1 id="currentMonth" style="color: var(--accent);">CALENDÁRIO</h1>
+          <button class="calendar-nav" id="nextMonth">›</button>
+        </div>
+        <div id="calendarGrid" class="calendar-grid"></div>
+        <div style="margin-top: 2rem; color: var(--text-secondary); font-size: 0.9rem;">
+          Clique nos dias para marcar eventos
+        </div>
+      </div>
+      
+      <!-- Face 2: Relógio Mundial -->
+      <div class="face worldclock-face">
+        <h2 style="font-size: 1.2rem; margin-bottom: 3rem; color: var(--text-secondary);">🌍 RELÓGIO MUNDIAL</h2>
+        <div class="clock-display" id="worldClock">00:00:00</div>
+        <div class="city-selector">
+          <div class="city-name" id="currentCity">SÃO PAULO</div>
+          <div class="time-diff" id="timeDifference">UTC-3</div>
+        </div>
+        <div style="margin-top: 3rem; font-size: 0.9rem; color: var(--text-secondary);">
+          Use setas para navegar • Espaço para mais cidades
+        </div>
+      </div>
+      
+      <!-- Face 3: Alarme -->
+      <div class="face alarm-face">
+        <h2 style="font-size: 1.2rem; margin-bottom: 3rem; color: var(--text-secondary);">⏰ ALARME</h2>
+        <div class="alarm-time">
+          <input type="text" class="time-input" id="alarmHour" value="07" maxlength="2" 
+                 pattern="[0-9]*" inputmode="numeric" aria-label="Hora do alarme">
+          <span>:</span>
+          <input type="text" class="time-input" id="alarmMinute" value="30" maxlength="2" 
+                 pattern="[0-9]*" inputmode="numeric" aria-label="Minuto do alarme">
+        </div>
+        <div class="alarm-controls">
+          <button class="alarm-btn" id="setAlarm">ATIVAR</button>
+          <button class="alarm-btn" id="testAlarm">TESTAR</button>
+        </div>
+        <div id="alarmStatus" style="margin-top: 2rem; color: var(--text-secondary); font-size: 0.9rem;">
+          Alarme desativado
+        </div>
+      </div>
+      
+      <!-- Face 4: Anotações -->
+      <div class="face">
+        <div class="notes-container">
+          <div class="notes-header">
+            <h2 style="font-size: 1.2rem; color: var(--text-secondary);">📝 ANOTAÇÕES</h2>
+            <button id="clearNotes" style="
+              background: transparent;
+              border: 1px solid var(--border);
+              color: var(--text-secondary);
+              padding: 0.5rem 1rem;
+              border-radius: 6px;
+              cursor: pointer;
+              font-size: 0.9rem;
+              transition: all 0.3s ease;
+            ">Limpar Tudo</button>
+          </div>
+          <textarea id="newNote" placeholder="Digite sua anotação aqui..."></textarea>
+          <div class="note-actions">
+            <button id="saveNote" class="alarm-btn" style="flex: 1;">Salvar Anotação</button>
+            <button id="speakNote" class="alarm-btn" style="flex: 1; background: var(--bg-secondary);">
+              🗣️ Ouvir
+            </button>
+          </div>
+          <div class="notes-list" id="notesList">
+            <!-- Anotações serão carregadas aqui -->
+          </div>
+        </div>
+      </div>
+      
+    </div>
+  </div>
+
+  <!-- Overlay de Transição -->
+  <div class="transition-overlay" id="transitionOverlay"></div>
+
+  <!-- Indicador de Faces -->
+  <div class="face-indicator">
+    <div class="indicator-dot active" data-face="0" aria-label="Calendário"></div>
+    <div class="indicator-dot" data-face="1" aria-label="Relógio Mundial"></div>
+    <div class="indicator-dot" data-face="2" aria-label="Alarme"></div>
+    <div class="indicator-dot" data-face="3" aria-label="Anotações"></div>
+  </div>
+
+  <!-- Setas de Navegação -->
+  <button class="nav-arrow up" id="navUp" aria-label="Face anterior">↑</button>
+  <button class="nav-arrow down" id="navDown" aria-label="Próxima face">↓</button>
+
+  <!-- Botão de Tema -->
+  <button id="themeToggle" aria-label="Alternar tema">🌙</button>
+
+  <!-- Gato Guia -->
+  <div class="cat-guide" id="catGuide">
+    <div class="cat-speech" id="catSpeech">Clique para ajuda</div>
+    <svg viewBox="0 0 100 100" fill="var(--accent)">
+      <path d="M30,40 Q50,20 70,40 Q80,50 75,60 Q70,70 50,80 Q30,70 25,60 Q20,50 30,40" />
+      <circle cx="40" cy="35" r="3" fill="white" />
+      <circle cx="60" cy="35" r="3" fill="white" />
+      <circle cx="40" cy="35" r="1" fill="black" />
+      <circle cx="60" cy="35" r="1" fill="black" />
+    </svg>
+  </div>
+
+  <script>
+    // Estado Global
+    const state = {
+      currentFace: 0, // 0=Calendário, 1=Relógio, 2=Alarme, 3=Anotações
+      totalFaces: 4,
+      cities: [
+        { name: 'SÃO PAULO', tz: 'America/Sao_Paulo', diff: 'UTC-3' },
+        { name: 'NOVA YORK', tz: 'America/New_York', diff: 'UTC-5' },
+        { name: 'LONDRES', tz: 'Europe/London', diff: 'UTC+0' },
+        { name: 'TÓQUIO', tz: 'Asia/Tokyo', diff: 'UTC+9' },
+        { name: 'SIDNEY', tz: 'Australia/Sydney', diff: 'UTC+11' },
+        { name: 'PARIS', tz: 'Europe/Paris', diff: 'UTC+1' },
+        { name: 'MOSCOU', tz: 'Europe/Moscow', diff: 'UTC+3' },
+        { name: 'DUBAI', tz: 'Asia/Dubai', diff: 'UTC+4' }
+      ],
+      currentCityIndex: 0,
+      alarmActive: false,
+      alarmTime: { hour: 7, minute: 30 },
+      calendarDate: new Date(),
+      notes: [],
+      markedDates: {}
+    };
+
+    // Elementos DOM
+    const elements = {
+      spaceContainer: document.getElementById('spaceContainer'),
+      cube: document.getElementById('cube'),
+      calendarGrid: document.getElementById('calendarGrid'),
+      currentMonth: document.getElementById('currentMonth'),
+      prevMonth: document.getElementById('prevMonth'),
+      nextMonth: document.getElementById('nextMonth'),
+      worldClock: document.getElementById('worldClock'),
+      currentCity: document.getElementById('currentCity'),
+      timeDifference: document.getElementById('timeDifference'),
+      alarmHour: document.getElementById('alarmHour'),
+      alarmMinute: document.getElementById('alarmMinute'),
+      setAlarm: document.getElementById('setAlarm'),
+      testAlarm: document.getElementById('testAlarm'),
+      alarmStatus: document.getElementById('alarmStatus'),
+      navUp: document.getElementById('navUp'),
+      navDown: document.getElementById('navDown'),
+      catGuide: document.getElementById('catGuide'),
+      catSpeech: document.getElementById('catSpeech'),
+      transitionOverlay: document.getElementById('transitionOverlay'),
+      indicatorDots: document.querySelectorAll('.indicator-dot'),
+      themeToggle: document.getElementById('themeToggle'),
+      newNote: document.getElementById('newNote'),
+      saveNote: document.getElementById('saveNote'),
+      clearNotes: document.getElementById('clearNotes'),
+      speakNote: document.getElementById('speakNote'),
+      notesList: document.getElementById('notesList')
+    };
+
+    // Frases do Gato
+    const catPhrases = {
+      calendar: [
+        "Cada dia é uma nova página 📅",
+        "Marque os dias importantes! 🎯",
+        "O tempo voa, mas o calendário registra 🕰️",
+        "Não esqueça de viver além das datas 🌸"
+      ],
+      worldclock: [
+        "Enquanto você dorme, alguém acorda 🌍",
+        "O mundo nunca para de girar 🌎",
+        "Cada fuso tem seu ritmo 🎵",
+        "Que horas são no outro lado do mundo? 🌐"
+      ],
+      alarm: [
+        "Prometo te acordar suavemente ⏰",
+        "O descanso também é produtivo 😴",
+        "Durma bem, sonhe melhor 🌙",
+        "Hora de programar seu descanso! ⏳"
+      ],
+      notes: [
+        "Anote antes que esqueça! 📝",
+        "Ideias voam, anotações ficam ✨",
+        "Organize seus pensamentos 🧠",
+        "Cada nota é uma semente de ideia 🌱"
+      ],
+      transition: [
+        "Mudando o foco... 🔄",
+        "Novo modo, nova perspectiva 👁️",
+        "Girando o tempo... ⏲️",
+        "Transicionando entre dimensões 🌌"
+      ]
+    };
+
+    // Sistema de Rotação 3D com throttle
+    let isRotating = false;
+    let scrollTimeout;
+    let isScrolling = false;
+
+    function rotateToFace(faceIndex) {
+      if (faceIndex === state.currentFace || isRotating) return;
+      
+      isRotating = true;
+      updateCatSpeech('transition');
+      elements.transitionOverlay.style.opacity = '0.3';
+      
+      const rotation = faceIndex * -90;
+      elements.cube.style.transform = `rotateX(${rotation}deg)`;
+      state.currentFace = faceIndex;
+      
+      updateIndicators();
+      updateInterfaceForFace();
+      
+      setTimeout(() => {
+        elements.transitionOverlay.style.opacity = '0';
+        updateCatSpeech();
+        isRotating = false;
+      }, 600);
+    }
+
+    function updateIndicators() {
+      elements.indicatorDots.forEach((dot, index) => {
+        dot.classList.toggle('active', index === state.currentFace);
+      });
+    }
+
+    function updateInterfaceForFace() {
+      switch(state.currentFace) {
+        case 0: // Calendário
+          renderCalendar();
+          break;
+        case 1: // Relógio Mundial
+          updateWorldClock();
+          break;
+        case 2: // Alarme
+          updateAlarmDisplay();
+          break;
+        case 3: // Anotações
+          renderNotes();
+          break;
+      }
+    }
+
+    // CALENDÁRIO COMPLETO
+    function renderCalendar() {
+      const date = state.calendarDate;
+      const year = date.getFullYear();
+      const month = date.getMonth();
+      
+      const firstDay = new Date(year, month, 1);
+      const lastDay = new Date(year, month + 1, 0);
+      const daysInMonth = lastDay.getDate();
+      const firstDayOfWeek = firstDay.getDay();
+      
+      // Atualizar título do mês
+      const monthNames = [
+        'JANEIRO', 'FEVEREIRO', 'MARÇO', 'ABRIL', 'MAIO', 'JUNHO',
+        'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'
+      ];
+      elements.currentMonth.textContent = `${monthNames[month]} ${year}`;
+      
+      // Dias da semana
+      const weekdays = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'];
+      let calendarHTML = '';
+      
+      // Cabeçalho dos dias
+      weekdays.forEach(day => {
+        calendarHTML += `<div class="weekday">${day}</div>`;
+      });
+      
+      // Dias vazios no início
+      for (let i = 0; i < firstDayOfWeek; i++) {
+        calendarHTML += `<div class="calendar-day empty"></div>`;
+      }
+      
+      // Dias do mês
+      const today = new Date();
+      const isCurrentMonth = today.getFullYear() === year && today.getMonth() === month;
+      
+      for (let day = 1; day <= daysInMonth; day++) {
+        const isToday = isCurrentMonth && day === today.getDate();
+        const dateKey = `${year}-${month + 1}-${day}`;
+        const isMarked = state.markedDates[dateKey];
+        
+        calendarHTML += `
+          <div class="calendar-day ${isToday ? 'today' : ''} ${isMarked ? 'marked' : ''}" 
+               data-date="${dateKey}"
+               onclick="toggleDateMark('${dateKey}')">
+            ${day}
+            ${isMarked ? '<div style="font-size: 0.6rem; color: var(--accent);">●</div>' : ''}
+          </div>
+        `;
+      }
+      
+      elements.calendarGrid.innerHTML = calendarHTML;
+    }
+
+    function toggleDateMark(dateKey) {
+      if (state.markedDates[dateKey]) {
+        delete state.markedDates[dateKey];
+      } else {
+        state.markedDates[dateKey] = {
+          date: dateKey,
+          note: `Evento em ${dateKey}`
+        };
+      }
+      saveToLocalStorage();
+      renderCalendar();
+    }
+
+    // RELÓGIO MUNDIAL
+    function updateWorldClock() {
+      const city = state.cities[state.currentCityIndex];
+      const now = new Date();
+      
+      try {
+        const timeStr = now.toLocaleTimeString('pt-BR', {
+          timeZone: city.tz,
+          hour12: false,
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit'
+        });
+        elements.worldClock.textContent = timeStr;
+      } catch (e) {
+        elements.worldClock.textContent = '--:--:--';
+      }
+      
+      elements.currentCity.textContent = city.name;
+      elements.timeDifference.textContent = city.diff;
+    }
+
+    // ALARME
+    function updateAlarmDisplay() {
+      elements.alarmHour.value = state.alarmTime.hour.toString().padStart(2, '0');
+      elements.alarmMinute.value = state.alarmTime.minute.toString().padStart(2, '0');
+      
+      elements.alarmStatus.textContent = state.alarmActive 
+        ? `⏰ Alarme ativo para ${state.alarmTime.hour.toString().padStart(2, '0')}:${state.alarmTime.minute.toString().padStart(2, '0')}`
+        : '🔇 Alarme desativado';
+        
+      elements.setAlarm.textContent = state.alarmActive ? 'DESATIVAR' : 'ATIVAR';
+      elements.setAlarm.classList.toggle('active', state.alarmActive);
+    }
+
+    function validateTimeInput(input, max) {
+      let value = parseInt(input.value) || 0;
+      if (isNaN(value) || value < 0) value = 0;
+      if (value > max) value = max;
+      input.value = value.toString().padStart(2, '0');
+      return value;
+    }
+
+    // ANOTAÇÕES
+    function renderNotes() {
+      if (state.notes.length === 0) {
+        elements.notesList.innerHTML = `
+          <div style="text-align: center; color: var(--text-secondary); padding: 2rem;">
+            Nenhuma anotação ainda.<br>
+            Comece digitando acima!
+          </div>
+        `;
+        return;
+      }
+      
+      let notesHTML = '';
+      state.notes.forEach((note, index) => {
+        const date = new Date(note.timestamp).toLocaleDateString('pt-BR', {
+          day: '2-digit',
+          month: 'short',
+          hour: '2-digit',
+          minute: '2-digit'
+        });
+        
+        notesHTML += `
+          <div class="note-item">
+            <div class="note-content">
+              ${note.content}
+              <div class="note-date">${date}</div>
+            </div>
+            <button class="note-delete" onclick="deleteNote(${index})" aria-label="Excluir anotação">
+              ✕
+            </button>
+          </div>
+        `;
+      });
+      
+      elements.notesList.innerHTML = notesHTML;
+      elements.notesList.scrollTop = 0;
+    }
+
+    function saveNote() {
+      const content = elements.newNote.value.trim();
+      if (!content) return;
+      
+      const note = {
+        content,
+        timestamp: new Date().toISOString()
+      };
+      
+      state.notes.unshift(note); // Adiciona no início
+      if (state.notes.length > 50) state.notes.pop(); // Limita a 50 notas
+      
+      elements.newNote.value = '';
+      renderNotes();
+      saveToLocalStorage();
+      updateCatSpeech('notes');
+    }
+
+    function deleteNote(index) {
+      state.notes.splice(index, 1);
+      renderNotes();
+      saveToLocalStorage();
+    }
+
+    function clearAllNotes() {
+      if (state.notes.length === 0 || !confirm('Tem certeza que deseja apagar todas as anotações?')) return;
+      
+      state.notes = [];
+      renderNotes();
+      saveToLocalStorage();
+      updateCatSpeech('notes');
+    }
+
+    function speakNote() {
+      if (!window.speechSynthesis || state.notes.length === 0) return;
+      
+      const latestNote = state.notes[0].content;
+      const utterance = new SpeechSynthesisUtterance(latestNote);
+      utterance.lang = 'pt-BR';
+      utterance.rate = 1.0;
+      utterance.pitch = 1.0;
+      
+      // Parar fala anterior se houver
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(utterance);
+    }
+
+    // GATO GUIADO
+    function updateCatSpeech(type) {
+      const faceTypes = ['calendar', 'worldclock', 'alarm', 'notes'];
+      const phrases = catPhrases[type || faceTypes[state.currentFace]];
+      const randomPhrase = phrases[Math.floor(Math.random() * phrases.length)];
+      elements.catSpeech.textContent = randomPhrase;
+    }
+
+    // LOCAL STORAGE
+    function saveToLocalStorage() {
+      try {
+        localStorage.setItem('espacoTempoState', JSON.stringify({
+          alarmActive: state.alarmActive,
+          alarmTime: state.alarmTime,
+          notes: state.notes,
+          markedDates: state.markedDates,
+          currentCityIndex: state.currentCityIndex,
+          theme: document.body.classList.contains('light-theme') ? 'light' : 'dark'
+        }));
+      } catch (e) {
+        console.log('Erro ao salvar no localStorage');
+      }
+    }
+
+    function loadFromLocalStorage() {
+      try {
+        const saved = JSON.parse(localStorage.getItem('espacoTempoState'));
+        if (saved) {
+          if (saved.alarmActive !== undefined) state.alarmActive = saved.alarmActive;
+          if (saved.alarmTime) state.alarmTime = saved.alarmTime;
+          if (saved.notes) state.notes = saved.notes;
+          if (saved.markedDates) state.markedDates = saved.markedDates;
+          if (saved.currentCityIndex !== undefined) state.currentCityIndex = saved.currentCityIndex;
+          if (saved.theme === 'light') {
+            document.body.classList.add('light-theme');
+            elements.themeToggle.textContent = '☀️';
+          }
+        }
+      } catch (e) {
+        console.log('Erro ao carregar do localStorage');
+      }
+    }
+
+    // EVENT LISTENERS
+    elements.navUp.addEventListener('click', () => {
+      const nextFace = (state.currentFace - 1 + state.totalFaces) % state.totalFaces;
+      rotateToFace(nextFace);
+    });
+
+    elements.navDown.addEventListener('click', () => {
+      const nextFace = (state.currentFace + 1) % state.totalFaces;
+      rotateToFace(nextFace);
+    });
+
+    // Navegação por Teclado
+    document.addEventListener('keydown', (e) => {
+      switch(e.key) {
+        case 'ArrowUp':
+          e.preventDefault();
+          elements.navUp.click();
+          break;
+        case 'ArrowDown':
+          e.preventDefault();
+          elements.navDown.click();
+          break;
+        case ' ':
+          e.preventDefault();
+          if (state.currentFace === 1) { // Relógio Mundial
+            state.currentCityIndex = (state.currentCityIndex + 1) % state.cities.length;
+            updateWorldClock();
+            updateCatSpeech('worldclock');
+            saveToLocalStorage();
+          }
+          break;
+        case 'Escape':
+          if (state.currentFace === 3) {
+            elements.newNote.blur();
+          }
+          break;
+      }
+    });
+
+    // Navegação por Scroll com throttle
+    document.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      
+      if (isScrolling) return;
+      isScrolling = true;
+      
+      clearTimeout(scrollTimeout);
+      scrollTimeout = setTimeout(() => {
+        if (e.deltaY > 0) {
+          elements.navDown.click();
+        } else {
+          elements.navUp.click();
+        }
+        isScrolling = false;
+      }, 100);
+    }, { passive: false });
+
+    // Clicar nos indicadores
+    elements.indicatorDots.forEach(dot => {
+      dot.addEventListener('click', () => {
+        const faceIndex = parseInt(dot.dataset.face);
+        rotateToFace(faceIndex);
+      });
+    });
+
+    // Calendário
+    elements.prevMonth.addEventListener('click', () => {
+      state.calendarDate.setMonth(state.calendarDate.getMonth() - 1);
+      renderCalendar();
+      updateCatSpeech('calendar');
+    });
+
+    elements.nextMonth.addEventListener('click', () => {
+      state.calendarDate.setMonth(state.calendarDate.getMonth() + 1);
+      renderCalendar();
+      updateCatSpeech('calendar');
+    });
+
+    // Alarme
+    elements.setAlarm.addEventListener('click', () => {
+      state.alarmActive = !state.alarmActive;
+      updateAlarmDisplay();
+      updateCatSpeech('alarm');
+      saveToLocalStorage();
+    });
+
+    elements.testAlarm.addEventListener('click', () => {
+      elements.alarmStatus.textContent = "🔔 Testando alarme...";
+      playAlarmSound();
+      setTimeout(() => updateAlarmDisplay(), 2000);
+      updateCatSpeech('alarm');
+    });
+
+    // Validação de inputs do alarme
+    elements.alarmHour.addEventListener('change', () => {
+      state.alarmTime.hour = validateTimeInput(elements.alarmHour, 23);
+      saveToLocalStorage();
+    });
+
+    elements.alarmMinute.addEventListener('change', () => {
+      state.alarmTime.minute = validateTimeInput(elements.alarmMinute, 59);
+      saveToLocalStorage();
+    });
+
+    elements.alarmHour.addEventListener('input', (e) => {
+      let value = e.target.value.replace(/\D/g, '');
+      if (value.length > 2) value = value.slice(0, 2);
+      e.target.value = value;
+    });
+
+    elements.alarmMinute.addEventListener('input', (e) => {
+      let value = e.target.value.replace(/\D/g, '');
+      if (value.length > 2) value = value.slice(0, 2);
+      e.target.value = value;
+    });
+
+    // Anotações
+    elements.saveNote.addEventListener('click', saveNote);
+
+    elements.newNote.addEventListener('keydown', (e) => {
+      if (e.ctrlKey && e.key === 'Enter') {
+        saveNote();
+      }
+    });
+
+    elements.clearNotes.addEventListener('click', clearAllNotes);
+    elements.speakNote.addEventListener('click', speakNote);
+
+    // Tema
+    elements.themeToggle.addEventListener('click', () => {
+      const isLight = document.body.classList.toggle('light-theme');
+      elements.themeToggle.textContent = isLight ? '☀️' : '🌙';
+      saveToLocalStorage();
+    });
+
+    // Gato
+    elements.catGuide.addEventListener('click', () => {
+      updateCatSpeech();
+      elements.catGuide.style.transform = 'scale(1.2) rotate(15deg)';
+      setTimeout(() => {
+        elements.catGuide.style.transform = '';
+      }, 300);
+    });
+
+    // SOM DO ALARME
+    function playAlarmSound() {
+      try {
+        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        const oscillator = audioContext.createOscillator();
+        const gainNode = audioContext.createGain();
+        
+        oscillator.connect(gainNode);
+        gainNode.connect(audioContext.destination);
+        
+        oscillator.frequency.value = 800;
+        oscillator.type = 'sine';
+        
+        gainNode.gain.setValueAtTime(0, audioContext.currentTime);
+        gainNode.gain.linearRampToValueAtTime(0.1, audioContext.currentTime + 0.1);
+        
+        oscillator.start(audioContext.currentTime);
+        
+        // Efeito de pulso
+        let time = audioContext.currentTime;
+        for (let i = 0; i < 10; i++) {
+          gainNode.gain.setValueAtTime(0.1, time);
+          gainNode.gain.exponentialRampToValueAtTime(0.01, time + 0.5);
+          time += 0.6;
+        }
+        
+        oscillator.stop(time);
+        
+      } catch (e) {
+        console.log('Som não disponível');
+      }
+    }
+
+    // INICIALIZAÇÃO
+    function init() {
+      loadFromLocalStorage();
+      
+      // Renderizar calendário
+      renderCalendar();
+      
+      // Iniciar relógio mundial
+      updateWorldClock();
+      setInterval(updateWorldClock, 1000);
+      
+      // Atualizar display do alarme
+      updateAlarmDisplay();
+      
+      // Renderizar anotações
+      renderNotes();
+      
+      // Verificar alarme
+      setInterval(() => {
+        if (state.alarmActive) {
+          const now = new Date();
+          if (now.getHours() === state.alarmTime.hour && 
+              now.getMinutes() === state.alarmTime.minute &&
+              now.getSeconds() === 0) {
+            
+            elements.alarmStatus.textContent = "🔔 HORA DE ACORDAR!";
+            playAlarmSound();
+            
+            // Notificação visual
+            if (state.currentFace !== 2) {
+              elements.indicatorDots[2].style.animation = 'pulse 1s infinite';
+              setTimeout(() => {
+                elements.indicatorDots[2].style.animation = '';
+              }, 5000);
+            }
+            
+            state.alarmActive = false;
+            saveToLocalStorage();
+            setTimeout(() => updateAlarmDisplay(), 10000);
+          }
+        }
+      }, 1000);
+      
+      // Frase inicial do gato
+      updateCatSpeech('calendar');
+      
+      // Estilo para animação de pulso
+      const style = document.createElement('style');
+      style.textContent = `
+        @keyframes pulse {
+          0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(139, 92, 246, 0.7); }
+          70% { transform: scale(1.3); box-shadow: 0 0 0 10px rgba(139, 92, 246, 0); }
+          100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(139, 92, 246, 0); }
+        }
+      `;
+      document.head.appendChild(style);
+      
+      console.log(`
+      🌀 ESPAÇO TEMPO - CONTROLES:
+      
+      ↑↓    Navegar entre faces
+      Espaço    Trocar cidade (modo relógio)
+      Clique    Gato guia
+      Scroll    Alternar modos
+      Esc       Sair do campo (anotações)
+      Ctrl+Enter Salvar anotação
+      
+      📅 Face 1: Calendário completo
+      🌍 Face 2: Relógio Mundial (8 cidades)
+      ⏰ Face 3: Alarme com som
+      📝 Face 4: Bloco de anotações
+      🌙 Botão superior direito: Alternar tema
+      `);
+    }
+
+    // Iniciar aplicação
+    init();
+
+    // Funções globais para uso no onclick
+    window.toggleDateMark = toggleDateMark;
+    window.deleteNote = deleteNote;
+  </script>
+</body>
+</html>
